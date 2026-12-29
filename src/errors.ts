@@ -92,6 +92,12 @@ declare module 'yerror' {
     E_NON_REENTRANT_NUMBER: [originalString: string, parsedValue: string];
 
     /**
+     * Thrown when a numeric value is not an integer.
+     * @param invalidValue The invalid integer string.
+     */
+    E_BAD_INTEGER: [invalidValue: string];
+
+    /**
      * Thrown when a boolean value is not 'true' or 'false'.
      * @param invalidValue The invalid boolean string.
      */

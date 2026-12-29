@@ -172,6 +172,43 @@ describe('strict-qs', () => {
     });
   });
 
+  describe('with integer parameters', () => {
+    const qsDefinition: QSParameter[] = [
+      { name: 'code', in: 'query', type: 'integer' },
+      {
+        name: 'pages',
+        in: 'query',
+        type: 'array',
+        items: { type: 'integer' },
+        ordered: true,
+      },
+    ];
+
+    test('should parse integers and order array items numerically', () => {
+      expect(
+        qsStrict({}, qsDefinition, '?code=-3&pages=0&pages=2&pages=10'),
+      ).toEqual({ code: -3, pages: [0, 2, 10] });
+    });
+
+    test.each([
+      '?code=1.5',
+      '?pages=1&pages=2.5',
+      '?code=Infinity',
+      '?code=NaN',
+    ])('should reject non-integers in %s', (search) => {
+      expect(() => qsStrict({}, qsDefinition, search)).toThrow('E_BAD_INTEGER');
+    });
+
+    test.each(['?code=03', '?pages=3.0'])(
+      'should require the canonical representation in %s',
+      (search) => {
+        expect(() => qsStrict({}, qsDefinition, search)).toThrow(
+          'E_NON_REENTRANT_NUMBER',
+        );
+      },
+    );
+  });
+
   describe('with ordered collections', () => {
     const qsDefinition: QSParameter[] = [
       {
