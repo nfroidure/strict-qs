@@ -21,7 +21,7 @@ export interface QSOptions {
 }
 export type QSValue = string | number | boolean;
 export type QSParamValue = QSValue;
-export type QSParamType = 'string' | 'number' | 'boolean';
+export type QSParamType = 'string' | 'number' | 'integer' | 'boolean';
 
 export interface QSUniqueParameter {
   name: string;
@@ -283,7 +283,7 @@ function assignQueryStringPart(
         ? decodeQueryComponent(queryStringPart.value)
         : 'boolean' === itemDefinition.type
           ? parseBoolean(decodeQueryComponent(queryStringPart.value))
-          : 'number' === itemDefinition.type
+          : 'number' === itemDefinition.type || 'integer' === itemDefinition.type
             ? parseReentrantNumber(decodeQueryComponent(queryStringPart.value))
             : (() => {
                 throw new YError('E_UNSUPPORTED_TYPE', [
@@ -297,6 +297,10 @@ function assignQueryStringPart(
       return queryStringParams;
     }
     throw new YError('E_UNALLOWED_EMPTY_VALUE', [queryParamDefinition.name]);
+  }
+
+  if ('integer' === itemDefinition.type && !Number.isInteger(value)) {
+    throw new YError('E_BAD_INTEGER', [value.toString()]);
   }
 
   if (

@@ -39,8 +39,11 @@ Also, it may be less pain to handle such strictness if
 
 ## Usage
 
+Use `type: 'integer'` for whole numbers, including array items. As with
+ `type: 'number'`, the spelling must be canonical (`3` instead of `3.0` or `03`).
+
 ```js
-import qs from 'strict-qs';
+import { qsStrict } from 'strict-qs';
 
 // The definition formatting is swagger compatible
 // but only for the subset I use. PRs are welcome
@@ -67,23 +70,24 @@ const qsDefinition = [{
   description: 'The code id'
 }];
 
-qs(
+qsStrict(
+  {},
   qsDefinition,
   '?lang=fr&types=open&types=closed&types=pending&code=3'
 );
 // Returns
-{
-  lang: 'fr',
-  types: ['open', 'closed', 'pending'],
-  code: 3
-}
+// {
+//   lang: 'fr',
+//   types: ['open', 'closed', 'pending'],
+//   code: 3
+// }
 
-qs(
+qsStrict(
+  {},
   qsDefinition,
   '?code=3&lang=fr&types=open&types=closed&types=pending'
 );
-// throws an error since the order is bad
-new Error('E_BAD_QUERY_PARAM', 'types')
+// Throws E_BAD_QUERY_PARAM_POSITION because the parameters are out of order.
 ```
 
 The returned query parameters should still be validated with
@@ -138,6 +142,7 @@ qs(qsOptions, qsDefinition, '?pages=0&pages=1&pages=2');
 
 # Authors
 - [Nicolas Froidure](http://insertafter.com/en/index.html)
+- [ShuaiZha](https://github.com/ShuaiZha)
 
 # License
 [MIT](https://github.com/nfroidure/strict-qs/blob/main/LICENSE)

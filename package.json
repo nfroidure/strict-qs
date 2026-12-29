@@ -98,7 +98,13 @@
   "engines": {
     "node": ">=24.14.0"
   },
-  "contributors": [],
+  "contributors": [
+    {
+      "name": "ShuaiZha",
+      "email": "45997406+ShuaiZha@users.noreply.github.com",
+      "url": "https://github.com/ShuaiZha"
+    }
+  ],
   "files": [
     "dist",
     "src",
