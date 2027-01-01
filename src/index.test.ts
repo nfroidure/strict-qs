@@ -516,4 +516,90 @@ describe('strict-qs', () => {
       });
     });
   });
+
+  describe('with safe option', () => {
+    const qsDefinition: QSParameter[] = [
+      {
+        name: 'lang',
+        in: 'query',
+        type: 'string',
+        required: true,
+        enum: ['fr', 'en', 'de'],
+      },
+      {
+        name: 'code',
+        in: 'query',
+        type: 'number',
+      },
+    ];
+
+    test('should return success result with parsed data for valid search', () => {
+      const result = qsStrict({ safe: true }, qsDefinition, '?lang=fr&code=3');
+
+      expect(result).toEqual({
+        success: true,
+        data: { lang: 'fr', code: 3 },
+      });
+    });
+
+    test('should return success result with empty object for empty search', () => {
+      expect(qsStrict({ safe: true }, qsDefinition, '')).toEqual({
+        success: true,
+        data: {},
+      });
+      expect(
+        qsStrict({ safe: true, allowEmptySearch: true }, qsDefinition, '?'),
+      ).toEqual({
+        success: true,
+        data: {},
+      });
+    });
+
+    test('should return failure result with YError instead of throwing', () => {
+      const malformed = qsStrict({ safe: true }, qsDefinition, 'lol');
+
+      expect(malformed.success).toBe(false);
+      if (!malformed.success) {
+        expect(malformed.error).toBeInstanceOf(YError);
+        expect(malformed.error).toMatchInlineSnapshot(
+          `[YError: E_MALFORMED_SEARCH (["lol"]): E_MALFORMED_SEARCH]`,
+        );
+      }
+
+      const empty = qsStrict({ safe: true }, qsDefinition, '?');
+
+      expect(empty.success).toBe(false);
+      if (!empty.success) {
+        expect(empty.error).toBeInstanceOf(YError);
+        expect(empty.error).toMatchInlineSnapshot(
+          `[YError: E_EMPTY_SEARCH (["?"]): E_EMPTY_SEARCH]`,
+        );
+      }
+
+      const invalidEnum = qsStrict({ safe: true }, qsDefinition, '?lang=cn');
+
+      expect(invalidEnum.success).toBe(false);
+      if (!invalidEnum.success) {
+        expect(invalidEnum.error).toBeInstanceOf(YError);
+        expect(invalidEnum.error).toMatchInlineSnapshot(
+          `[YError: E_NOT_IN_ENUM (["lang","cn"]): E_NOT_IN_ENUM]`,
+        );
+      }
+    });
+
+    test('should return failure result for malformed percent-encoding', () => {
+      const result = qsStrict({ safe: true }, qsDefinition, '?lang=%E0%A4%A');
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toBeInstanceOf(URIError);
+      }
+    });
+
+    test('should keep throwing when safe is false', () => {
+      expect(() => qsStrict({ safe: false }, qsDefinition, '?')).toThrow(
+        YError,
+      );
+    });
+  });
 });

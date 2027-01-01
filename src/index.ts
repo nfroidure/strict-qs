@@ -18,7 +18,17 @@ export interface QSOptions {
   allowUnknownParams?: boolean;
   allowDefault?: boolean;
   allowUnorderedParams?: boolean;
+  safe?: boolean;
 }
+export interface QSSafeSuccess {
+  success: true;
+  data: QSParameterValues;
+}
+export interface QSSafeFailure {
+  success: false;
+  error: unknown;
+}
+export type QSSafeResult = QSSafeSuccess | QSSafeFailure;
 export type QSValue = string | number | boolean;
 export type QSParamValue = QSValue;
 export type QSParamType = 'string' | 'number' | 'boolean';
@@ -51,6 +61,21 @@ export type QSParameter = QSUniqueParameter | QSArrayParameter;
 
 export type QSParameterValues = Record<string, QSValue | QSValue[]>;
 
+function qsStrict(
+  options: QSOptions & { safe: true },
+  definitions: QSParameter[],
+  search: string,
+): QSSafeResult;
+function qsStrict(
+  options: QSOptions & { safe?: false },
+  definitions: QSParameter[],
+  search: string,
+): QSParameterValues;
+function qsStrict(
+  options: QSOptions,
+  definitions: QSParameter[],
+  search: string,
+): QSParameterValues | QSSafeResult;
 /**
  * Parse a queryString according to the provided definitions
  * @param  {Object}  options
@@ -66,12 +91,14 @@ export type QSParameterValues = Record<string, QSValue | QSValue[]>;
  * @param  {Boolean}  options.allowUnorderedParams
  * Avoid throwing when params are not set in the same order
  *  than declarations
+ * @param  {Boolean}  options.safe
+ * Return a `{ success, data }` or `{ success, error }` object instead of throwing
  * @param  {Array}   definitions
  * Swagger compatible list of defitions
  * @param  {string}  search
  * The actual query string to parse
  * @return {Object}
- * The parsed properties
+ * The parsed properties, or a safe result object when `options.safe` is true
  * @example
  *
  * import qs from 'strict-qs';
@@ -94,8 +121,28 @@ export type QSParameterValues = Record<string, QSValue | QSValue[]>;
  * //  pages: [0, 1, 2], // eslint-disable-line
  * // }
  */
-
 function qsStrict(
+  options: QSOptions,
+  definitions: QSParameter[],
+  search: string,
+): QSParameterValues | QSSafeResult {
+  if (options.safe) {
+    try {
+      return {
+        success: true,
+        data: parseQueryString(options, definitions, search),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error,
+      };
+    }
+  }
+  return parseQueryString(options, definitions, search);
+}
+
+function parseQueryString(
   options: QSOptions,
   definitions: QSParameter[],
   search: string,
